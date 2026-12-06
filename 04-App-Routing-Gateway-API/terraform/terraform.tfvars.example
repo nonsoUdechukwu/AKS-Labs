@@ -1,0 +1,7 @@
+subscription_id               = "00000000-0000-0000-0000-000000000000"
+certificate_operator_object_id = "00000000-0000-0000-0000-000000000000"
+resource_group_name           = "rg-aks-gateway-lab"
+cluster_name                  = "aks-gateway-lab"
+vault_name                    = "REPLACE-UNIQUE-VAULT-NAME"
+zone_name                     = "lab.example.com"
+location                      = "westeurope"
