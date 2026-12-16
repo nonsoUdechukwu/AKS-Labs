@@ -1,0 +1,77 @@
+# ❌ Anti-pattern: blocks every voluntary eviction. With 1 replica (or
+# minAvailable == replicas) the node drain can never proceed.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api-blocks-upgrades
+  namespace: shop
+spec:
+  maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: api
+---
+# ✅ Upgrade-friendly: one pod at a time may go; unhealthy pods never block.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+  namespace: shop
+spec:
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app: web
+---
+# ✅ The workload the PDB protects: >=3 replicas spread across zones and
+# nodes, with a preStop sleep so endpoints are removed before SIGTERM.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: shop
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      terminationGracePeriodSeconds: 45
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: web
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: web
+      containers:
+        - name: web
+          image: mcr.microsoft.com/azuredocs/aks-helloworld:v1
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
