@@ -27,6 +27,7 @@ class UpgradePlaybookTests(unittest.TestCase):
             "AZ_FAIL_UPGRADES": "",
             "AZ_EMPTY_UPGRADES": "",
             "AZ_FAIL_NODEPOOLS": "",
+            "AZ_FAIL_STAGED_POOL_QUERY": "",
             "AZ_FAIL_VERSIONS": "",
             "AZ_FAIL_USAGE": "",
             "KUBECTL_FAIL_METRICS": "",
@@ -185,6 +186,22 @@ class UpgradePlaybookTests(unittest.TestCase):
                 for call in self.logged_az_calls())
         )
 
+    def test_staged_upgrade_stops_if_either_pool_list_fails(self):
+        self.env["AKS_CHANNEL"] = "none"
+        for mode, label in [("system", "system"), ("non-system", "non-system")]:
+            with self.subTest(mode=mode):
+                self.az_log.unlink(missing_ok=True)
+                self.env["AZ_FAIL_STAGED_POOL_QUERY"] = mode
+                result = self.run_script(
+                    "upgrade.sh", "-g", "rg", "-n", "cluster", "-t", "1.34.2", "--yes"
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"Failed to list {label} pools", result.stderr)
+                self.assertIn("control plane may already be upgraded", result.stderr)
+                self.assertNotIn("Done", result.stdout)
+                self.assertFalse(any("aks nodepool upgrade " in call
+                                     for call in self.logged_az_calls()))
+
 
 AZ_STUB = """#!/usr/bin/env python3
 import os
@@ -227,8 +244,12 @@ elif args[:2] == ["aks", "nodepool"] and args[2] == "list":
             "Standard_D4ds_v5", "50%", "-", "Cordon",
         ]))
     elif "mode=='System'" in query:
+        if os.environ.get("AZ_FAIL_STAGED_POOL_QUERY") == "system":
+            sys.exit(1)
         print("system")
     elif "mode!='System'" in query:
+        if os.environ.get("AZ_FAIL_STAGED_POOL_QUERY") == "non-system":
+            sys.exit(1)
         print("apps")
 elif args[:2] == ["aks", "nodepool"] and args[2] == "show":
     print("Succeeded")

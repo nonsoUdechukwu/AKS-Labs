@@ -49,9 +49,15 @@ az aks show -g "$RG" -n "$CLUSTER" --query "{controlPlane:currentKubernetesVersi
 # (while-read instead of mapfile: macOS still ships bash 3.2)
 POOLS=()
 SYSTEM_POOLS="$(az aks nodepool list -g "$RG" --cluster-name "$CLUSTER" \
-  --query "[?currentOrchestratorVersion!='$TARGET' && mode=='System'].name" -o tsv)"
+  --query "[?currentOrchestratorVersion!='$TARGET' && mode=='System'].name" -o tsv)" || {
+  echo "Failed to list system pools. The control plane may already be upgraded; inspect the cluster before retrying." >&2
+  exit 1
+}
 USER_POOLS="$(az aks nodepool list -g "$RG" --cluster-name "$CLUSTER" \
-  --query "[?currentOrchestratorVersion!='$TARGET' && mode!='System'].name" -o tsv)"
+  --query "[?currentOrchestratorVersion!='$TARGET' && mode!='System'].name" -o tsv)" || {
+  echo "Failed to list non-system pools. The control plane may already be upgraded; inspect the cluster before retrying." >&2
+  exit 1
+}
 while read -r p; do [[ -n "$p" ]] && POOLS+=("$p"); done <<<"$SYSTEM_POOLS"
 while read -r p; do [[ -n "$p" ]] && POOLS+=("$p"); done <<<"$USER_POOLS"
 
