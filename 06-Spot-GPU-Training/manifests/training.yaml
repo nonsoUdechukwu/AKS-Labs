@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gpu-worker
+  namespace: gpu-training
+  annotations:
+    azure.workload.identity/client-id: "${IDENTITY_CLIENT_ID}"
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: gpu-queue-auth
+  namespace: gpu-training
+spec:
+  podIdentity:
+    provider: azure-workload
+    identityId: "${IDENTITY_CLIENT_ID}"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledJob
+metadata:
+  name: gpu-training
+  namespace: gpu-training
+spec:
+  pollingInterval: 15
+  maxReplicaCount: 1
+  successfulJobsHistoryLimit: 5
+  failedJobsHistoryLimit: 5
+  jobTargetRef:
+    backoffLimit: 2
+    template:
+      metadata:
+        labels:
+          azure.workload.identity/use: "true"
+      spec:
+        serviceAccountName: gpu-worker
+        restartPolicy: Never
+        nodeSelector:
+          workload: gpu
+        tolerations:
+          - key: sku
+            operator: Equal
+            value: gpu
+            effect: NoSchedule
+          - key: kubernetes.azure.com/scalesetpriority
+            operator: Equal
+            value: spot
+            effect: NoSchedule
+        containers:
+          - name: train
+            image: pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+            command: ["/bin/sh", "-c"]
+            args:
+              - pip install --no-cache-dir --target /tmp/deps -r /app/requirements.txt && exec python -u /app/worker.py
+            env:
+              - name: PYTHONPATH
+                value: /tmp/deps
+              - name: SB_HOST
+                value: "${SB_HOST}"
+              - name: SB_QUEUE
+                value: "${SB_QUEUE}"
+            resources:
+              requests:
+                cpu: "1"
+                memory: 2Gi
+                nvidia.com/gpu: "1"
+              limits:
+                memory: 4Gi
+                nvidia.com/gpu: "1"
+            volumeMounts:
+              - name: application
+                mountPath: /app
+                readOnly: true
+        volumes:
+          - name: application
+            configMap:
+              name: gpu-training-code
+  triggers:
+    - type: azure-servicebus
+      metadata:
+        namespace: "${SB_NAMESPACE}"
+        queueName: "${SB_QUEUE}"
+        messageCount: "1"
+      authenticationRef:
+        name: gpu-queue-auth

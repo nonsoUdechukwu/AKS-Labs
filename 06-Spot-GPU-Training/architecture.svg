@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="385" viewBox="0 0 1000 385" role="img" aria-labelledby="title description">
+  <title id="title">Spot GPU training flow on AKS</title>
+  <desc id="description">A training request reaches Service Bus, KEDA creates a Kubernetes Job, and the cluster autoscaler adds a Spot GPU node to run a training pod.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#435574"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="998" height="383" rx="14" fill="#f7f9fc" stroke="#d3dce8"/>
+  <text x="34" y="45" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#192d4a">Spot GPU training flow</text>
+  <text x="34" y="72" font-family="Arial, sans-serif" font-size="15" fill="#536782">Architecture illustration, not a deployment screenshot</text>
+  <rect x="30" y="132" width="160" height="85" rx="9" fill="#e2efff" stroke="#80a7d8"/>
+  <text x="110" y="166" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#153d6d">Service Bus</text>
+  <text x="110" y="192" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#344b68">training queue</text>
+  <rect x="235" y="132" width="150" height="85" rx="9" fill="#e8f4eb" stroke="#8bb99a"/>
+  <text x="310" y="166" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#205536">KEDA</text>
+  <text x="310" y="192" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#344b68">ScaledJob</text>
+  <rect x="430" y="132" width="160" height="85" rx="9" fill="#fff3d7" stroke="#d6b46d"/>
+  <text x="510" y="166" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#62480e">Job pod</text>
+  <text x="510" y="192" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#344b68">requests one GPU</text>
+  <rect x="640" y="132" width="170" height="85" rx="9" fill="#f2eafb" stroke="#b49ad2"/>
+  <text x="725" y="162" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#583c75">Cluster autoscaler</text>
+  <text x="725" y="188" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#344b68">adds capacity</text>
+  <rect x="823" y="255" width="150" height="85" rx="9" fill="#ffebdf" stroke="#d6a687"/>
+  <text x="898" y="289" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="bold" fill="#744127">Spot GPU node</text>
+  <text x="898" y="315" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#344b68">driver + plugin</text>
+  <path d="M190 174 H229 M385 174 H424 M590 174 H634 M810 174 H898 V249" fill="none" stroke="#435574" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M850 340 H510 V223" fill="none" stroke="#435574" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="636" y="327" font-family="Arial, sans-serif" font-size="13" fill="#536782">pod schedules when GPU is available</text>
+</svg>
